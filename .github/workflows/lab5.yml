@@ -1,0 +1,28 @@
+name: Lab 5 - Load tests
+on:
+  push:
+    branches: [lab5]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [load, stress]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: grafana/setup-k6-action@v1
+      - name: Run real k6 performance test
+        run: python3 performance/run_load.py --profile ${{ matrix.profile }} --out performance-results --no-browser
+      - name: Upload raw metrics and report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: k6-${{ matrix.profile }}
+          path: performance-results/
