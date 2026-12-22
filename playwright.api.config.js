@@ -1,0 +1,2 @@
+const {defineConfig}=require('playwright/test');const path=require('node:path');
+module.exports=defineConfig({testDir:'./api-tests',workers:1,timeout:30000,reporter:[['list'],['./live-reporter.js']],outputDir:process.env.TPO_LIVE_REPORT?path.join(process.env.TPO_LIVE_REPORT,'test-artifacts'):'api-report/test-artifacts',use:{baseURL:'http://127.0.0.1:'+(process.env.TEST_PORT||3100)}});

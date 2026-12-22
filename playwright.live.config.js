@@ -1,0 +1,3 @@
+const {defineConfig}=require('playwright/test');
+const port=process.env.TEST_PORT||3100;
+module.exports=defineConfig({testDir:'./tests',workers:1,timeout:30000,reporter:[['list'],['./live-reporter.js']],outputDir:process.env.TPO_LIVE_REPORT?require('node:path').join(process.env.TPO_LIVE_REPORT,'test-artifacts'):'live-report/test-artifacts',use:{baseURL:'http://127.0.0.1:'+port,browserName:'chromium',headless:true,screenshot:'only-on-failure',trace:'retain-on-failure',viewport:{width:1440,height:1000},...(process.env.BROWSER_PATH?{launchOptions:{executablePath:process.env.BROWSER_PATH,args:['--disable-crash-reporter','--disable-breakpad']}}:{})}});

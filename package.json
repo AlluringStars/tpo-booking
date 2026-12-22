@@ -1,0 +1,14 @@
+{
+  "name": "tpo-booking",
+  "version": "1.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "playwright test",
+    "report": "playwright show-report",
+    "test:api": "node api-runner.js"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
