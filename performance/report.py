@@ -1,0 +1,18 @@
+import html,json
+from pathlib import Path
+def render(data,path):
+    esc=lambda s:html.escape(str(s))
+    def chart(d,key,label,unit):
+        ws=d['windows']; vals=[w[key] or 0 for w in ws]; hi=max(vals+[1])*1.15
+        W,H=850,260; left,top=60,25; width,height=750,185
+        pts=' '.join(f'{left+(w["start"]+w["end"])/2/ws[-1]["end"]*width:.1f},{top+height-v/hi*height:.1f}' for w,v in zip(ws,vals))
+        grid=''.join(f'<line x1="{left}" y1="{top+height*(1-i/4)}" x2="{left+width}" y2="{top+height*(1-i/4)}" stroke="#dce4ec"/><text x="50" y="{top+height*(1-i/4)+4}" text-anchor="end">{hi*i/4:.1f}</text>' for i in range(5))
+        ticks=''.join(f'<text x="{left+width*i/4}" y="230" text-anchor="middle">{ws[-1]["end"]*i/4:.0f}</text>' for i in range(5))
+        return f'<h3>{label} ({unit})</h3><svg viewBox="0 0 {W} {H}" role="img" aria-label="{label}">{grid}{ticks}<polyline points="{pts}" fill="none" stroke="#176b9b" stroke-width="3"/><text x="435" y="252" text-anchor="middle">Время, с</text></svg>'
+    sections=[]
+    for d in data:
+        m=d['metrics']; dur=m['http_req_duration']['values']; req=m['http_reqs']['values']; err=m['http_req_failed']['values']; chk=m['checks']['values']
+        rows=''.join(f'<tr><td>{p["target"]}</td><td>{p["start"]}–{p["end"]}</td><td>{p["rps"]}</td><td>{p["avg"]}</td><td>{p["p95"]}</td><td>{p["p99"]}</td><td>{p["error_pct"]}</td><td>{p["dropped"]}</td></tr>' for p in d['plateaus'])
+        verdict='Пороги k6 пройдены' if d['exit_code']==0 else 'Порог k6 нарушен / ошибка запуска'
+        sections.append(f'<section><h2>{esc(d["profile"].upper())} — {verdict}</h2><p>{esc(d["start_utc"])} UTC · {esc(d["url"])}</p><div class="cards"><div>Запросы<b>{req["count"]:.0f}</b></div><div>Средний RPS<b>{req["rate"]:.2f}</b></div><div>p95, мс<b>{dur["p(95)"]:.2f}</b></div><div>Ошибки<b>{err["rate"]*100:.3f}%</b></div><div>Checks<b>{chk["rate"]*100:.2f}%</b></div></div><p>Среднее: {dur["avg"]:.3f} мс; p99: {dur["p(99)"]:.3f} мс; пик VU: {m["vus"]["values"]["max"] if "vus" in m else "н/д"}; пропущено итераций: {m.get("dropped_iterations",{}).get("values",{}).get("count",0)}.</p><h3>Стабильные участки (границы обрезаны на 2 с)</h3><table><tr><th>Цель RPS</th><th>Интервал, с</th><th>RPS</th><th>avg, мс</th><th>p95, мс</th><th>p99, мс</th><th>Ошибки, %</th><th>Пропущено</th></tr>{rows}</table><div class="plots">{chart(d,"rps","Пропускная способность","запр./с")}{chart(d,"p95","95-й процентиль времени ответа","мс")}</div><details><summary>Окружение и сырые метрики</summary><pre>{esc(json.dumps(d["environment"],ensure_ascii=False,indent=2))}</pre><a href="{d["profile"]}/summary.json">summary.json</a> · <a href="{d["profile"]}/metrics.csv">metrics.csv</a> · <a href="{d["profile"]}/result.json">result.json</a></details></section>')
+    path.write_text('<!doctype html><html lang="ru"><meta charset="utf-8"><title>ЛР 5 — нагрузочное тестирование</title><style>body{font:16px system-ui;background:#f0f4f8;color:#182b3d;max-width:1100px;margin:26px auto;padding:0 20px}h1{font-size:30px}section{background:white;border:1px solid #d5e0e9;border-radius:12px;padding:24px;margin:20px 0}.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.cards div{background:#edf5fa;padding:14px;border-radius:8px}.cards b{display:block;font-size:25px;margin-top:8px}table{border-collapse:collapse;width:100%}td,th{padding:10px;border:1px solid #cbd9e5;text-align:right}th{background:#e8f1f7}svg{width:100%;font:13px system-ui}h3{margin:22px 0 0}details{margin-top:20px}a{color:#176b9b}</style><h1>ЛР 5. Нагрузочное тестирование API</h1><p>Результаты реальных прогонов k6. Один запрос на итерацию. Графики по пятиисекундным окнам.</p>'+''.join(sections)+'</html>',encoding='utf-8')
